@@ -477,12 +477,21 @@ export abstract class BaseChatOpenAI<
 
   getLsParams(options: this["ParsedCallOptions"]): LangSmithParams {
     const params = this.invocationParams(options);
+    // Reasoning models send the limit as max_completion_tokens, and the
+    // Responses API sends it as max_output_tokens. LangSmith still expects
+    // the standardized ls_max_tokens field in both cases.
+    const maxTokens =
+      params.max_tokens ??
+      ("max_completion_tokens" in params
+        ? params.max_completion_tokens
+        : undefined) ??
+      ("max_output_tokens" in params ? params.max_output_tokens : undefined);
     return {
       ls_provider: "openai",
       ls_model_name: this.model,
       ls_model_type: "chat",
       ls_temperature: params.temperature ?? undefined,
-      ls_max_tokens: params.max_tokens ?? undefined,
+      ls_max_tokens: typeof maxTokens === "number" ? maxTokens : undefined,
       ls_stop: options.stop,
     };
   }
